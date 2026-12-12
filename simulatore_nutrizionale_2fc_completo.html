@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simulatorenutrizionale 2fc · Simulatore Nutrizione &amp; Acqua Virtuale</title>
+  <meta name="description" content="simulatorenutrizionale 2fc: calcola bilancio energetico, macronutrienti, idratazione e impronta idrica CREA con calendario, streak giornaliera, ricerca tramite lente e portate Pranzo/Cena." />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 48%, #f0fdf4 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .num-pill {
+      font-variant-numeric: tabular-nums;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .field-input {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0.75rem;
+      color: #0f172a;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.12);
+    }
+    .ring-segment {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center;
+      transform: rotate(-90deg);
+    }
+    @keyframes cursorClick {
+      0%, 100% { transform: translate(-2px, -2px) scale(1); }
+      50% { transform: translate(-2px, -2px) scale(0.84); }
+    }
+    @keyframes targetBeacon {
+      0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(2, 132, 199, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
+    }
+    .tutorial-spotlight {
+      outline: 3px solid #0284c7 !important;
+      box-shadow: 0 0 0 7px rgba(2, 132, 199, 0.22), 0 18px 36px -12px rgba(2, 132, 199, 0.35) !important;
+      transition: outline 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tutorial-focus-control {
+      position: relative;
+      z-index: 36;
+      outline: 2.5px solid #10b981 !important;
+      border-radius: 0.85rem !important;
+      animation: targetBeacon 1.6s ease-out infinite;
+    }
+    .tutorial-zoom-pop {
+      position: relative;
+      z-index: 38;
+      transform: scale(1.08);
+      box-shadow: 0 18px 34px -10px rgba(2, 132, 199, 0.42), 0 0 0 3px rgba(16, 185, 129, 0.65) !important;
+      background-color: #ffffff !important;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, background-color 0.28s ease !important;
+    }
+    .tutorial-zoom-settle {
+      transform: scale(1);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease !important;
+    }
+    #tutorialGhostCursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 60;
+      pointer-events: none;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.35));
+    }
+    #tutorialGhostCursor .cursor-tap-ring {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 2.5px solid #10b981;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    #tutorialGhostCursor.is-clicking .cursor-pointer-arrow {
+      animation: cursorClick 0.36s ease;
+    }
+    #tutorialGhostCursor.is-clicking .cursor-tap-ring {
+      animation: tapRipple 0.55s ease-out;
+    }
+    @keyframes tapRipple {
+      0% { opacity: 0.9; transform: scale(0.45); }
+      100% { opacity: 0; transform: scale(1.75); }
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-200 selection:text-sky-950">
+  <div id="tutorialGhostCursor" class="hidden opacity-0" aria-hidden="true">
+    <span class="cursor-tap-ring"></span>
+    <svg class="cursor-pointer-arrow w-7 h-7" viewBox="0 0 28 28" fill="none">
+      <path d="M5 3L22 14.5L13.8 16.4L18.6 24.8L14.8 26.8L10 18.4L5 22.8V3Z" fill="#0f172a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <span id="tutorialCursorLabel" class="ml-1 mt-1 inline-block rounded-full bg-slate-900 text-white text-[10px] font-black px-2.5 py-0.5 border border-sky-300 whitespace-nowrap">
+      Guida
+    </span>
+  </div>
+
+  <div id="toastBanner" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-semibold shadow-xl border border-slate-700"></div>
+
+  <div id="welcomeChoiceModal" class="fixed inset-0 z-50 hidden bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-2xl rounded-3xl bg-white border-2 border-sky-300 shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 via-sky-800 to-emerald-700 text-white px-6 py-5 flex items-center justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-black uppercase tracking-widest text-sky-200 bg-white/10 px-3 py-1 rounded-full">
+            Benvenuto nel Simulatore
+          </span>
+          <h2 class="text-xl sm:text-2xl font-black tracking-tight mt-2">
+            Vuoi fare il tutorial guidato?
+          </h2>
+        </div>
+        <button type="button" id="btnCloseWelcomeMini" class="h-9 w-9 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-sm text-white flex items-center justify-center transition shrink-0" aria-label="Chiudi">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
+          Il tutorial va su una casella alla volta, la ingrandisce sullo schermo e aspetta che tu la compili prima di passare alla successiva. Se hai dubbi in qualsiasi momento puoi chiedere al nostro chatbot.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3.5">
+            <div class="font-black text-sky-900">1. Casella per casella</div>
+            <p class="text-slate-600 mt-1 leading-snug">Il puntatore e lo zoom si fermano sul singolo campo da compilare.</p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">
+            <div class="font-black text-emerald-900">2. Ritmo libero</div>
+            <p class="text-slate-600 mt-1 leading-snug">Avanzi automaticamente appena completi il campo o clicchi Avanti.</p>
+          </div>
+          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5">
+            <div class="font-black text-rose-900">3. Chatbot sempre pronto</div>
+            <p class="text-slate-600 mt-1 leading-snug">Per dubbi o per segnare dati utili puoi aprire il Chatbot.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
+          <button type="button" id="btnSkipToSimulator" class="px-4 py-2.5 rounded-2xl text-sm font-extrabold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition">
+            No, vai al simulatore
+          </button>
+          <button type="button" id="btnStartGuidedTutorial" class="px-5 py-3 rounded-2xl text-sm font-black bg-gradient-to-r from-sky-600 to-emerald-600 text-white hover:from-sky-700 hover:to-emerald-700 shadow-md transition">
+            ▶ Avvia Tutorial Guidato
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="guidedTutorialBar" class="fixed bottom-4 left-3 right-3 sm:left-6 sm:right-auto sm:w-[350px] z-40 hidden rounded-2xl bg-white/95 backdrop-blur-md border-2 border-sky-400 shadow-2xl overflow-hidden">
+    <div class="bg-gradient-to-r from-slate-900 via-sky-800 to-emerald-700 text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span id="tutStepCounter" class="text-[10px] font-black uppercase tracking-wider text-sky-200 whitespace-nowrap">
+            Step 1/5
+          </span>
+          <span id="tutFieldProgressPill" class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 whitespace-nowrap">
+            Campo 1/3
+          </span>
+        </div>
+        <div id="tutStepTitle" class="text-xs sm:text-sm font-black leading-tight mt-0.5 truncate">
+          1. Profilo &amp; Proteine Auto
+        </div>
+      </div>
+      <button type="button" id="btnExitTutorial" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-white/15 hover:bg-white/25 transition shrink-0">
+        Esci
+      </button>
+    </div>
+
+    <div class="p-3 space-y-2.5">
+      <div class="rounded-xl bg-sky-50/90 border border-sky-200 px-3 py-2">
+        <div class="text-[10px] font-black uppercase tracking-wider text-sky-800">
+          Ora su questa casella
+        </div>
+        <div id="tutLiveCaption" class="text-xs font-extrabold text-slate-900 leading-snug mt-0.5">
+          Compila il campo evidenziato per passare al prossimo...
+        </div>
+      </div>
+
+      <div id="tutStepExplanation" class="text-xs font-medium text-slate-700 leading-snug"></div>
+
+      <div id="tutStepTaskBox" class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[11px]">
+        <span id="tutTaskStatusText" class="font-bold text-amber-800 truncate">⏳ In attesa che tu compili...</span>
+        <span id="tutTimerBadge" class="font-mono text-[10px] font-bold text-slate-500 shrink-0">00:00</span>
+      </div>
+
+      <button type="button" id="btnAskChatbotHelp" class="w-full text-left rounded-xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 px-2.5 py-2 transition flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold text-rose-950 leading-snug">
+          💬 Per dubbi chiedi al Chatbot
+        </span>
+        <span class="text-[10px] font-black text-rose-700 bg-white border border-rose-200 px-2 py-0.5 rounded-lg shrink-0">
+          AI
+        </span>
+      </button>
+
+      <div class="flex items-center justify-between gap-1.5 pt-0.5">
+        <button type="button" id="btnPrevTutorialStep" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 disabled:opacity-40 transition">
+          ← Prec
+        </button>
+
+        <button type="button" id="btnNextTutorialStep" class="px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-sky-600 text-white hover:bg-sky-700 transition">
+          Avanti →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-sky-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-sky-500 via-emerald-500 to-amber-500 text-white font-black flex items-center justify-center shadow-md">
+          N₂O
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-black tracking-tight text-slate-900">
+            simulatorenutrizionale 2fc
+          </h1>
+          <p class="text-xs text-slate-600 font-medium">
+            Bilancio energetico, macronutrienti, idratazione, calendario, streak &amp; impronta idrica CREA
+          </p>
+        </div>
+      </div>
+
+      <nav class="hidden xl:flex items-center gap-1.5 text-xs font-bold">
+        <a href="#sec-profilo" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition">Profilo</a>
+        <a href="#sec-calendario" class="px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-900 border border-teal-200 hover:bg-teal-100 transition">Calendario &amp; Streak</a>
+        <a href="#sec-diario" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Diario</a>
+        <a href="#sec-bilancio" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">Bilancio</a>
+        <a href="#sec-confronto" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">Confronto</a>
+        <a href="#sec-catalogo" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition">Catalogo CREA</a>
+        <a href="#sec-export" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 transition">Export</a>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="headerStreakBadge" class="num-pill text-xs font-black text-amber-900 bg-amber-50 border-amber-300">
+          🔥 Streak: 0 gg
+        </span>
+        <button type="button" id="btnOpenTutorialChoice" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 active:scale-[0.99] transition">
+          🎓 Tutorial
+        </button>
+        <button type="button" id="btnResetDay" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 active:scale-[0.99] transition">
+          Svuota giorno
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appMain" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-28">
+    <section id="sec-profilo" class="glass-card border-2 border-sky-200 p-5 sm:p-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-800 bg-sky-100 border border-sky-200 px-3 py-0.5 rounded-full">
+            Step 1 · Profilo &amp; Fabbisogni
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">
+            Dati Antropometrici &amp; Target Giornaliero
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            I campi partono vuoti: compila i tuoi dati oppure usa <strong>⚡ Auto</strong> per stimare le proteine in g/kg.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span id="badgeEta" class="num-pill text-slate-800">Età: —</span>
+          <span id="badgeBmi" class="num-pill text-sky-900 bg-sky-50 border-sky-200">BMI: —</span>
+          <span id="badgeTargetKcal" class="num-pill text-emerald-900 bg-emerald-50 border-emerald-200">Target: 2000 kcal</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div>
+          <label for="birthDateInput" class="block text-xs font-bold text-slate-700 mb-1.5">Data di nascita</label>
+          <input type="date" id="birthDateInput" class="field-input w-full px-3 py-2 text-sm font-medium" />
+        </div>
+
+        <div>
+          <label for="sexSelect" class="block text-xs font-bold text-slate-700 mb-1.5">Sesso biologico</label>
+          <select id="sexSelect" class="field-input w-full px-3 py-2 text-sm font-semibold">
+            <option value="F">Femmina</option>
+            <option value="M">Maschio</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="heightInput" class="block text-xs font-bold text-slate-700 mb-1.5">Altezza (cm)</label>
+          <input type="number" id="heightInput" min="100" max="230" step="1" placeholder="es. 172" class="field-input w-full px-3 py-2 text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label for="weightInput" class="block text-xs font-bold text-slate-700 mb-1.5">Peso (kg)</label>
+          <input type="number" id="weightInput" min="30" max="220" step="0.1" placeholder="es. 64.5" class="field-input w-full px-3 py-2 text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label for="activitySelect" class="block text-xs font-bold text-slate-700 mb-1.5">Livello attività</label>
+          <select id="activitySelect" class="field-input w-full px-3 py-2 text-sm font-semibold">
+            <option value="1.2">Sedentario · 0 ore sport (1.20)</option>
+            <option value="1.375">Leggero · 1–3 ore/sett (1.38)</option>
+            <option value="1.55" selected>Moderato · 3–5 ore/sett (1.55)</option>
+            <option value="1.725">Attivo / Sport · 6–8 ore/sett (1.73)</option>
+            <option value="1.9">Molto intenso · 9+ ore/sett (1.90)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="proteinPerKgInput" class="text-xs font-bold text-slate-700">Proteine (g/kg)</label>
+            <button type="button" id="btnAutoProtein" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
+              ⚡ Auto
+            </button>
+          </div>
+          <input type="number" id="proteinPerKgInput" min="0.6" max="3.0" step="0.05" placeholder="es. 1.25" class="field-input w-full px-3 py-2 text-sm font-semibold" />
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="rounded-2xl bg-sky-50/90 border border-sky-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-sky-800">Target Calorie</div>
+          <div id="targetKcalVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">2000 kcal</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-emerald-800">Target Proteine</div>
+          <div id="targetProtVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">80 g</div>
+        </div>
+        <div class="rounded-2xl bg-amber-50/90 border border-amber-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-amber-900">Target Lipidi</div>
+          <div id="targetFatVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">62 g</div>
+        </div>
+        <div class="rounded-2xl bg-indigo-50/90 border border-indigo-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-indigo-800">Target Carboidrati</div>
+          <div id="targetCarbsVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">281 g</div>
+        </div>
+        <div class="rounded-2xl bg-cyan-50/90 border border-cyan-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-cyan-900">Acqua Giornaliera</div>
+          <div id="targetWaterVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">2.20 L</div>
+        </div>
+        <div class="rounded-2xl bg-rose-50/90 border border-rose-200 p-3">
+          <div class="text-[11px] font-bold uppercase text-rose-800">Soglia Impronta Idrica</div>
+          <div id="targetFootprintVal" class="num-pill mt-1 text-sm font-black text-slate-900 inline-block">2500 L</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-calendario" class="glass-card border-2 border-teal-200 p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-teal-900 bg-teal-100 border border-teal-200 px-3 py-0.5 rounded-full">
+            Calendario &amp; Costanza Giornaliera
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">
+            Calendario Giorni &amp; Streak di Aggiornamento
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Seleziona una data per consultare o compilare quel giorno: ogni giorno in cui inserisci pasti, bevande o note utili aggiorna la tua <strong>streak</strong>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center shrink-0">
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2.5">
+            <div class="text-[10px] font-extrabold uppercase text-amber-900">Streak Attuale</div>
+            <div id="streakCurrentVal" class="text-base sm:text-lg font-black text-amber-950 mt-0.5">🔥 0 gg</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2.5">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-900">Record Streak</div>
+            <div id="streakBestVal" class="text-base sm:text-lg font-black text-emerald-950 mt-0.5">🏆 0 gg</div>
+          </div>
+          <div class="rounded-2xl bg-sky-50 border border-sky-200 px-3 py-2.5">
+            <div class="text-[10px] font-extrabold uppercase text-sky-900">Giorni Attivi</div>
+            <div id="streakTotalDaysVal" class="text-base sm:text-lg font-black text-sky-950 mt-0.5">📅 0 gg</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 rounded-2xl bg-slate-50/90 border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnPrevMonth" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 hover:bg-slate-100 transition">
+                ← Mese prec.
+              </button>
+              <h3 id="calendarMonthTitle" class="text-sm sm:text-base font-black text-slate-900 px-1"></h3>
+              <button type="button" id="btnNextMonth" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 hover:bg-slate-100 transition">
+                Mese succ. →
+              </button>
+            </div>
+            <button type="button" id="btnJumpToday" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white hover:bg-teal-700 transition">
+              Oggi
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-extrabold text-slate-500 mb-1.5">
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mer</div>
+            <div>Gio</div>
+            <div>Ven</div>
+            <div>Sab</div>
+            <div>Dom</div>
+          </div>
+          <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+          <div class="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-3 w-3 rounded bg-emerald-500 inline-block"></span> Giorno aggiornato (conta nella streak)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-3 w-3 rounded bg-sky-600 inline-block"></span> Giorno selezionato
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-3 w-3 rounded border-2 border-amber-500 inline-block"></span> Oggi
+            </span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase text-teal-900">Giorno attivo sul diario</div>
+              <div id="selectedDateLabel" class="text-sm sm:text-base font-black text-slate-900"></div>
+            </div>
+            <input type="date" id="activeDatePicker" class="field-input px-2.5 py-1.5 text-xs font-bold" />
+          </div>
+
+          <div id="selectedDayStatusBanner" class="rounded-xl bg-white border border-teal-200 px-3 py-2 text-xs font-bold text-slate-700"></div>
+
+          <div>
+            <label for="dayNoteInput" class="block text-xs font-extrabold text-slate-800 mb-1">
+              Nota o dato utile del giorno (es. allenamento, sonno, idratazione)
+            </label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="dayNoteInput"
+                placeholder="Scrivi un dato utile per questo giorno..."
+                class="field-input flex-1 px-3 py-2 text-xs sm:text-sm font-medium"
+              />
+              <button type="button" id="btnSaveDayNote" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-teal-700 text-white hover:bg-teal-800 transition shrink-0">
+                Salva
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-white/90 border border-teal-200 p-3 text-xs text-slate-700 space-y-1">
+            <div class="font-extrabold text-teal-950">Come funziona la streak:</div>
+            <p class="leading-relaxed">
+              Ogni giorno in cui aggiungi almeno un alimento/bevanda o salvi un dato utile risulta <strong>aggiornato</strong>. Giorni consecutivi aggiornati formano la tua <strong>streak</strong>; se tieni l’app aggiornata ogni giorno consecutivamente il contatore cresce senza interruzioni.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-diario" class="glass-card border-2 border-amber-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-200 px-3 py-0.5 rounded-full">
+            Registro Past
