@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ndesantis25-netizen.github.io/simulatore-nutrizionale/sitemap.xml
